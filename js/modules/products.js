@@ -1,5 +1,5 @@
 window.ProductsModule = {
-    render() {
+    async render() {
         const products = DB.get("products") || [];
         return `
             <div class="card p-4 border-0">
@@ -127,7 +127,7 @@ window.ProductsModule = {
         App.showModal(isEdit ? "Editar Produto" : "Adicionar Novo Produto", form, footer);
     },
 
-    saveProduct() {
+    async saveProduct() {
         const form = document.getElementById('productForm');
         if (!form) return;
         const formData = new FormData(form);
@@ -147,18 +147,18 @@ window.ProductsModule = {
             products.push(data);
         }
 
-        DB.save("products", products);
+        await DB.save("products", products);
 
         const modal = bootstrap.Modal.getInstance(document.getElementById('globalModal'));
         if (modal) modal.hide();
         App.loadPage('products');
     },
 
-    deleteProduct(id) {
+    async deleteProduct(id) {
         if (confirm("Tem certeza que deseja remover este produto?")) {
             let products = DB.get("products") || [];
             products = products.filter(p => p.id !== id);
-            DB.save("products", products);
+            await DB.save("products", products);
             App.loadPage('products');
         }
     }

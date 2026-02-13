@@ -1,55 +1,102 @@
-// LocalStorage Database Abstraction for Mobconcerts
+// LocalStorage & Firebase Database Abstraction for Mobconcerts
 const DB_PREFIX = "mobconcerts_";
 
 window.DB = {
-    save(key, data) {
+    // Current cache to keep app fast and allow sync access where needed (legacy support)
+    cache: {},
+
+    async save(key, data) {
+        // Save to LocalStorage (Legacy/Fallback)
         localStorage.setItem(DB_PREFIX + key, JSON.stringify(data));
+        this.cache[key] = data;
+
+        // Save to Firebase if available
+        if (window.db_firestore) {
+            try {
+                // For simplicity in this migration, we store collections as single docs or structured collections
+                // Here we keep it simple: one document per "table"
+                await window.db_firestore.collection("data").doc(key).set({ content: data });
+                console.log(`Synced ${key} to Firebase`);
+            } catch (e) {
+                console.warn("Firebase save error:", e);
+            }
+        }
     },
 
     get(key) {
+        // Immediate sync return from cache or localStorage
+        if (this.cache[key]) return this.cache[key];
         const data = localStorage.getItem(DB_PREFIX + key);
-        return data ? JSON.parse(data) : null;
+        const parsed = data ? JSON.parse(data) : null;
+        this.cache[key] = parsed;
+        return parsed;
     },
 
-    init() {
-        // Mock data if empty
-        if (!this.get("products")) {
-            this.save("products", [
-                { id: "p1", sku: "SR-001", name: "Sistema de Som Pro", description: "Kit completo de áudio", price_sale: 25000, price_cost: 18000, stock: 10, category: "Áudio" },
-                { id: "p2", sku: "LT-005", name: "Moving Head RGBW", description: "Iluminação de palco", price_sale: 12000, price_cost: 8500, stock: 3, category: "Iluminação" },
-                { id: "p3", sku: "MC-010", name: "Microfone Sem Fios", description: "UHF Dual Channel", price_sale: 8500, price_cost: 5000, stock: 15, category: "Áudio" },
-                { id: "p4", sku: "CB-022", name: "Cabo XLR 10m", description: "Cabo balanceado", price_sale: 1200, price_cost: 600, stock: 45, category: "Acessórios" }
-            ]);
-        }
-        if (!this.get("clients")) {
-            this.save("clients", [
-                { id: "c1", name: "Eventos Beira Lda", phone: "+258 84 123 4567", email: "beira.eventos@gmail.com", nuit: "400123456", address: "Av. Samora Machel, Beira" },
-                { id: "c2", name: "Municipio da Beira", phone: "+258 82 999 0000", email: "contato@cmbeira.gov.mz", nuit: "100200300", address: "Praça do Municipio" }
-            ]);
-        }
-        if (!this.get("quotes")) {
-            this.save("quotes", [
-                { id: "QT-1001", client_id: "c1", items: [], subtotal: 50000, total: 58000, status: "Pendente", date: new Date().toISOString() }
-            ]);
-        }
-        if (!this.get("sales")) {
-            this.save("sales", [
-                { id: "FT-2001", client_id: "c2", items: [], subtotal: 100000, total: 116000, payment_method: "Transferência", date: new Date().toISOString() }
-            ]);
-        }
-        if (!this.get("config")) {
-            this.save("config", {
-                iva_percent: 16,
-                company: {
-                    name: "Mobconcerts & Soluções, Lda",
-                    address: "Beira – Mercado Maquinino",
-                    phone: "+258 87 5905 969",
-                    email: "mfmassinga@gmail.com",
-                    nuit: "123456789"
-                }
+    // New Async getter for Firebase sync
+    async syncFromFirebase() {
+        if (!window.db_firestore) return;
+        console.log("Syncing from Firebase...");
+        try {
+            const snapshot = await window.db_firestore.collection("data").get();
+            snapshot.forEach(doc => {
+                const key = doc.id;
+                const data = doc.data().content;
+                localStorage.setItem(DB_PREFIX + key, JSON.stringify(data));
+                this.cache[key] = data;
             });
+            console.log("Firebase sync complete");
+        } catch (e) {
+            console.warn("Firebase sync error:", e);
         }
-    }
+    },
+
+    async init() {
+        // Initial load from LocalStorage to keep app responsive
+        ["products", "clients", "quotes", "sales", "config", "failure_types", "repairs"].forEach(key => {
+            this.get(key);
+        });
+
+        // Trigger background sync from Firebase
+        await this.syncFromFirebase();
+    },
+
+    clearLocalData() {
+        console.log("Cleaning local cache...");
+        ["products", "clients", "quotes", "sales", "config", "failure_types", "repairs"].forEach(key => {
+            localStorage.removeItem(DB_PREFIX + key);
+            this.cache[key] = null;
+        });
+        window.location.reload();
+    },
+
+    async seedMockData() {
+        // ... (Optional: could move mock logic here for manual trigger)
+        // For now, let's just make it available if needed
+        const mockProducts = [
+            { id: "p1", name: "Sistema de Som Pro", sku: "SND-001", category: "Áudio", price_sale: 25000, price_cost: 15000, stock: 12, description: "Colunas activas 15 polegadas" },
+            { id: "p2", name: "Mesa de Mistura Digital", sku: "MIX-002", category: "Áudio", price_sale: 45000, price_cost: 30000, stock: 3, description: "32 canais, efeitos integrados" }
+        ];
+        await this.save("products", mockProducts);
+
+        const mockClients = [
+            { id: "c1", name: "Igreja Universal", email: "contato@universal.org", phone: "+258 84 123 4567", address: "Av. Eduardo Mondlane", nuit: "400123456" },
+            { id: "c2", name: "Hotel Polana", email: "info@polana.com", phone: "+258 21 481 000", address: "Rua do Hotel Polana", nuit: "400987654" }
+        ];
+        await this.save("clients", mockClients);
+
+        const mockFailures = [
+            { id: "ft1", name: "Ecrã Quebrado", price: 1500 },
+            { id: "ft2", name: "Bateria Viciada", price: 800 },
+            { id: "ft3", name: "Software / Sistema", price: 500 },
+            { id: "ft4", name: "Conector de Carga", price: 700 },
+            { id: "ft5", name: "Limpeza / Manutenção", price: 400 }
+        ];
+        await this.save("failure_types", mockFailures);
+
+        alert("Dados de teste gerados com sucesso!");
+        window.location.reload();
+    },
 };
 
-window.DB.init();
+// Initialize DB (wait for window.db_firestore to be potentially set by firebase-config.js)
+setTimeout(() => window.DB.init(), 100);

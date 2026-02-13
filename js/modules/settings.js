@@ -1,5 +1,5 @@
 window.SettingsModule = {
-    render() {
+    async render() {
         const config = DB.get("config") || {};
         return `
             <div class="row g-4">
@@ -91,11 +91,52 @@ window.SettingsModule = {
                         </div>
                     </div>
                 </div>
+
+                <div class="col-lg-12">
+                    <div class="card p-4 border-0 shadow-sm mt-4">
+                        <h5 class="fw-bold mb-4 text-danger"><i class="fas fa-exclamation-triangle me-2"></i> Zona de Perigo & Sincronização</h5>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="p-3 border rounded-3 bg-light">
+                                    <h6 class="fw-bold small mb-2">Cache Local</h6>
+                                    <p class="text-muted small mb-3">Limpa os dados guardados no navegador e recarrega do Firebase.</p>
+                                    <button class="btn btn-outline-primary btn-sm w-100" onclick="DB.clearLocalData()">
+                                        <i class="fas fa-sync-alt me-2"></i> Forçar Sincronização
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3 border rounded-3 bg-light">
+                                    <h6 class="fw-bold small mb-2">Dados de Teste</h6>
+                                    <p class="text-muted small mb-3">Gera registos de demonstração para testar as funcionalidades.</p>
+                                    <button class="btn btn-outline-secondary btn-sm w-100" onclick="DB.seedMockData()">
+                                        <i class="fas fa-vial me-2"></i> Gerar Mockups
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3 border rounded-3 bg-light">
+                                    <h6 class="fw-bold small mb-2">Reiniciar Sistema</h6>
+                                    <p class="text-muted small mb-3 text-danger">Elimina todos os dados locais. (Não apaga o Firebase).</p>
+                                    <button class="btn btn-danger btn-sm w-100" onclick="window.SettingsModule.resetSystem()">
+                                        <i class="fas fa-trash-alt me-2"></i> Limpar Tudo
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         `;
     },
 
-    saveSettings() {
+    resetSystem() {
+        if (confirm("Tem certeza que deseja limpar toda a cache local? O sistema irá recarregar os dados do Firebase.")) {
+            DB.clearLocalData();
+        }
+    },
+
+    async saveSettings() {
         const form = document.getElementById('settingsForm');
         const formData = new FormData(form);
         const data = Object.fromEntries(formData.entries());
@@ -110,7 +151,7 @@ window.SettingsModule = {
             iva_percent: parseFloat(data.ivaPercent)
         };
 
-        DB.save("config", newConfig);
+        await DB.save("config", newConfig);
         alert("Configurações actualizadas com sucesso!");
         App.loadPage('settings');
     }

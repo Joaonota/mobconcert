@@ -6,6 +6,7 @@ window.App = {
         clients: window.ClientsModule,
         quotes: window.QuotesModule,
         sales: window.SalesModule,
+        repairs: window.RepairsModule,
         reports: window.ReportsModule,
         settings: window.SettingsModule
     },
@@ -13,6 +14,17 @@ window.App = {
     init() {
         this.bindEvents();
         this.loadPage('dashboard');
+        this.registerSW();
+    },
+
+    registerSW() {
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('SW Registered', reg))
+                    .catch(err => console.log('SW Registration failed', err));
+            });
+        }
     },
 
     bindEvents() {
@@ -47,7 +59,10 @@ window.App = {
 
         // Render Module
         if (this.modules[pageId]) {
-            viewport.innerHTML = this.modules[pageId].render();
+            // Some modules might need async data fetching before rendering
+            const content = await this.modules[pageId].render();
+            viewport.innerHTML = content;
+
             if (this.modules[pageId].initCharts) {
                 this.modules[pageId].initCharts();
             }

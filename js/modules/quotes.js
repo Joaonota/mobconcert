@@ -1,7 +1,7 @@
 window.QuotesModule = {
     cart: [],
 
-    render() {
+    async render() {
         const quotes = DB.get("quotes") || [];
         const products = DB.get("products") || [];
         const clients = DB.get("clients") || [];
@@ -154,6 +154,10 @@ window.QuotesModule = {
         `;
     },
 
+    afterRender() {
+        this.updateCartUI();
+    },
+
     addToCart(productId) {
         const products = DB.get("products") || [];
         const product = products.find(p => p.id === productId);
@@ -229,7 +233,7 @@ window.QuotesModule = {
         document.getElementById('quoteTotal').textContent = total.toLocaleString() + ' MZN';
     },
 
-    generateQuote() {
+    async generateQuote() {
         const clientId = document.getElementById('quoteClient').value;
         const date = document.getElementById('quoteDate').value;
         const config = DB.get("config");
@@ -253,7 +257,7 @@ window.QuotesModule = {
 
         const quotes = DB.get("quotes") || [];
         quotes.push(newQuote);
-        DB.save("quotes", quotes);
+        await DB.save("quotes", quotes);
 
         this.cart = [];
         App.loadPage('quotes');
@@ -363,24 +367,24 @@ window.QuotesModule = {
         App.showModal("Cotação Comercial", quoteHtml, footer);
     },
 
-    approveQuote(quoteId) {
+    async approveQuote(quoteId) {
         let quotes = DB.get("quotes") || [];
         const quoteIdx = quotes.findIndex(q => q.id === quoteId);
 
         if (quoteIdx > -1 && quotes[quoteIdx].status === 'Pendente') {
             if (confirm("Deseja aprovar esta cotação e gerar a venda/fatura?")) {
                 quotes[quoteIdx].status = 'Aprovada';
-                DB.save("quotes", quotes);
+                await DB.save("quotes", quotes);
                 window.SalesModule.convertFromQuote(quotes[quoteIdx]);
             }
         }
     },
 
-    deleteQuote(id) {
+    async deleteQuote(id) {
         if (confirm("Deseja remover esta cotação?")) {
             let quotes = DB.get("quotes") || [];
             quotes = quotes.filter(q => q.id !== id);
-            DB.save("quotes", quotes);
+            await DB.save("quotes", quotes);
             App.loadPage('quotes');
         }
     },

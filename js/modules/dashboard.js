@@ -1,5 +1,5 @@
 window.DashboardModule = {
-    render() {
+    async render() {
         const products = DB.get("products") || [];
         const sales = DB.get("sales") || [];
         const quotes = DB.get("quotes") || [];

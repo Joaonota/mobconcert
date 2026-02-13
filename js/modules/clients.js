@@ -1,5 +1,5 @@
 window.ClientsModule = {
-    render() {
+    async render() {
         const clients = DB.get("clients") || [];
         return `
             <div class="card p-4 border-0">
@@ -114,7 +114,7 @@ window.ClientsModule = {
         App.showModal(isEdit ? "Editar Cliente" : "Adicionar Novo Cliente", form, footer);
     },
 
-    saveClient() {
+    async saveClient() {
         const form = document.getElementById('clientForm');
         if (!form) return;
         const formData = new FormData(form);
@@ -129,19 +129,18 @@ window.ClientsModule = {
             data.id = 'c' + Date.now();
             clients.push(data);
         }
-
-        DB.save("clients", clients);
+        await DB.save("clients", clients);
 
         const modal = bootstrap.Modal.getInstance(document.getElementById('globalModal'));
         if (modal) modal.hide();
         App.loadPage('clients');
     },
 
-    deleteClient(id) {
+    async deleteClient(id) {
         if (confirm("Tem certeza que deseja remover este cliente?")) {
             let clients = DB.get("clients") || [];
             clients = clients.filter(c => c.id !== id);
-            DB.save("clients", clients);
+            await DB.save("clients", clients);
             App.loadPage('clients');
         }
     }

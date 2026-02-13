@@ -14,6 +14,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Custom CSS -->
     <link rel="stylesheet" href="css/styles.css">
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#da1e37">
+    <link rel="apple-touch-icon" href="https://via.placeholder.com/192x192?text=Mob">
 </head>
 
 <body>
@@ -45,9 +49,23 @@
             <a class="nav-link" href="#" data-page="sales">
                 <i class="fas fa-receipt"></i> Vendas
             </a>
+            <a class="nav-link" href="#" data-page="repairs">
+                <i class="fas fa-tools"></i> Reparações
+            </a>
             <a class="nav-link" href="#" data-page="reports">
                 <i class="fas fa-chart-pie"></i> Relatórios
             </a>
+            <a class="nav-link" href="#" data-page="settings">
+                <i class="fas fa-cog"></i> Definições
+            </a>
+
+            <div class="mt-auto px-1 py-4 border-top border-light">
+                <div class="d-flex align-items-center small text-muted">
+                    <div id="syncIndicator" class="rounded-circle bg-success me-2 shadow-sm"
+                        style="width: 10px; height: 10px;"></div>
+                    <span id="syncStatus">Cloud Sync: OK</span>
+                </div>
+            </div>
         </nav>
 
         <div class="mt-auto p-4">
@@ -128,6 +146,12 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="js/firebase-config.js"></script>
+
     <!-- Core & Modules -->
     <script src="js/db.js"></script>
     <script src="js/modules/dashboard.js"></script>
@@ -135,6 +159,7 @@
     <script src="js/modules/clients.js"></script>
     <script src="js/modules/quotes.js"></script>
     <script src="js/modules/sales.js"></script>
+    <script src="js/modules/repairs.js"></script>
     <script src="js/modules/reports.js"></script>
     <script src="js/modules/settings.js"></script>
 
